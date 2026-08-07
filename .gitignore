@@ -1,0 +1,21 @@
+# Entorno virtual
+venv/
+env/
+
+# Claves privadas — NUNCA subir al repositorio
+keys/private_key.pem
+keys/
+
+# Variables de entorno
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Django
+db.sqlite3
+media/
+staticfiles/

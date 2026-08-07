@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(pip install *)",
+      "Bash(pip --version)",
+      "Bash(python -m virtualenv venv)",
+      "Bash(touch \"c:\\\\Users\\\\TRABAJO\\\\OneDrive\\\\Escritorio\\\\backend_saminario_tra\\\\apps\\\\__init__.py\" && echo \"OK\")"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\TRABAJO\\OneDrive\\Escritorio\\backend_saminario_tra\\apps"
+    ]
+  }
+}
