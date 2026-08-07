@@ -9,7 +9,7 @@ from rest_framework.permissions import IsAuthenticated
 from config.mongo_client import get_collection
 from apps.usuarios.models import Usuario
 
-TIPOS_VALIDOS = ['mensaje', 'citacion', 'propuesta', 'grupo']
+TIPOS_VALIDOS = ['mensaje', 'citacion', 'propuesta', 'grupo', 'adjunto']
 
 
 def _fmt(doc):
@@ -40,14 +40,25 @@ class MensajeListCreate(APIView):
 
     def get(self, request):
         proyecto_id = request.query_params.get('proyecto_id')
-        if not proyecto_id:
-            return Response({'error': 'El parámetro proyecto_id es requerido.'}, status=400)
-        filtro = {'proyecto_id': proyecto_id}
-        tipo = request.query_params.get('tipo')
+        jurado_id   = request.query_params.get('jurado_id')
+        tipo        = request.query_params.get('tipo')
+
+        if not proyecto_id and not jurado_id:
+            return Response({'error': 'Se requiere proyecto_id o jurado_id.'}, status=400)
+
+        filtro = {}
+        if proyecto_id:
+            filtro['proyecto_id'] = proyecto_id
+        if jurado_id:
+            try:
+                filtro['jurado_id'] = int(jurado_id)
+            except ValueError:
+                filtro['jurado_id'] = jurado_id
         if tipo:
             if tipo not in TIPOS_VALIDOS:
                 return Response({'error': f'Tipo inválido. Opciones: {", ".join(TIPOS_VALIDOS)}'}, status=400)
             filtro['tipo'] = tipo
+
         docs = [_fmt(d) for d in
                 get_collection('mensajes')
                 .find(filtro)
@@ -58,10 +69,15 @@ class MensajeListCreate(APIView):
         data = request.data
         errores = {}
 
-        proyecto_id = str(data.get('proyecto_id', '')).strip()
-        mensaje = str(data.get('mensaje', '')).strip()
-        tipo = data.get('tipo', 'mensaje')
-        fecha_cita = data.get('fecha_cita', None)
+        proyecto_id   = str(data.get('proyecto_id', '')).strip()
+        mensaje       = str(data.get('mensaje', '')).strip()
+        tipo          = data.get('tipo', 'mensaje')
+        fecha_cita    = data.get('fecha_cita', None)
+        jurado_id_raw = data.get('jurado_id', None)
+        try:
+            jurado_id = int(jurado_id_raw) if jurado_id_raw is not None else None
+        except (ValueError, TypeError):
+            jurado_id = None
 
         if not proyecto_id:
             errores['proyecto_id'] = 'El proyecto es requerido.'
@@ -98,6 +114,8 @@ class MensajeListCreate(APIView):
             'confirmado': False,
             'fecha_creacion': datetime.now(timezone.utc),
         }
+        if tipo == 'citacion' and jurado_id is not None:
+            doc['jurado_id'] = jurado_id
         result = get_collection('mensajes').insert_one(doc)
         doc['id'] = str(result.inserted_id)
         doc.pop('_id', None)
